@@ -41,7 +41,7 @@ function nicknameUserCallback(args, nickname) {
         return getUserNickname().name ?? '';
     }
     // Set with refresh
-    return setNicknameWithRefresh('user', nickname, args.for, nickname === RESET_NICKNAME_LABEL);
+    return setNicknameWithRefresh('user', nickname, args.for || ContextLevel.GLOBAL, nickname === RESET_NICKNAME_LABEL);
 }
 
 /** @type {(args: { for: ('char'|'chat'|'global')? }, nickname: string) => string} */
@@ -51,7 +51,7 @@ function nicknameCharCallback(args, nickname) {
         return getCharNickname().name ?? '';
     }
     // Set with refresh
-    return setNicknameWithRefresh('char', nickname, args.for, nickname === RESET_NICKNAME_LABEL);
+    return setNicknameWithRefresh('char', nickname, args.for || ContextLevel.GLOBAL, nickname === RESET_NICKNAME_LABEL);
 }
 
 /**
@@ -66,7 +66,7 @@ export function registerSlashCommands() {
         namedArgumentList: [
             SlashCommandNamedArgument.fromProps({
                 name: 'for',
-                description: 'The context for the nickname. Must be provided on set. If non provided for get, the actual used nickname (first defined) will be returned.',
+                description: 'The context for the nickname. Defaults to global on set. If not provided for get, the actual used nickname (first defined) will be returned.',
                 typeList: [ARGUMENT_TYPE.STRING],
                 enumList: [
                     new SlashCommandEnumValue(ContextLevel.GLOBAL, null, enumTypes.namedArgument, 'G'),
@@ -96,7 +96,7 @@ export function registerSlashCommands() {
         namedArgumentList: [
             SlashCommandNamedArgument.fromProps({
                 name: 'for',
-                description: 'The context for the nickname. Must be provided on set. If non provided for get, the actual used nickname (first defined) will be returned.',
+                description: 'The context for the nickname. Defaults to global on set. If not provided for get, the actual used nickname (first defined) will be returned.',
                 typeList: [ARGUMENT_TYPE.STRING],
                 enumList: [
                     new SlashCommandEnumValue(ContextLevel.GLOBAL, null, enumTypes.namedArgument, 'G'),

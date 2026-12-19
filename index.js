@@ -1,5 +1,6 @@
 import { injectUI, registerUIEventListeners, resolveV3SpecConflict } from './src/ui.js';
 import { ensureSettings, registerDataEventListeners, cleanAllNicknameData } from './src/nicknames.js';
+import { registerPromptEventListeners } from './src/prompts.js';
 import { registerMacros } from './src/macros.js';
 import { registerSlashCommands } from './src/slash-commands.js';
 
@@ -25,6 +26,7 @@ export async function init() {
 
     await injectUI();
     registerUIEventListeners();
+    registerPromptEventListeners();
 
     registerMacros();
     registerSlashCommands();
