@@ -218,7 +218,7 @@ export function handleNickname(type, value = null, forContext = null, { reset = 
     }
 
     if (forContext === ContextLevel.CHAR && type === 'char') {
-        toastr.warning('Cannot set character nickname on character level', 'Nicknames');
+        toastr.warning(t`Cannot set character nickname on character level`, t`Nicknames`);
         return null;
     }
 

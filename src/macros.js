@@ -10,6 +10,7 @@ import { MacroRegistry, MacroCategory } from '../../../../../scripts/macros/engi
 import { groups, selected_group } from '../../../../../scripts/group-chats.js';
 import { characters, name2 } from '../../../../../script.js';
 import { getContext } from '/scripts/st-context.js';
+import { t } from '/scripts/i18n.js';
 import { getUserNickname, getCharNickname, getNicknameForCharAvatar, nicknameSettings, ContextLevel } from './nicknames.js';
 
 let macrosRegistered = false;
@@ -50,29 +51,29 @@ export function syncCoreMacroDescriptions() {
 function registerNicknameMacros() {
     MacroRegistry.registerMacro('userFull', {
         category: MacroCategory.NAMES,
-        description: 'Your current Persona username, always the original full name regardless of nickname settings.',
-        returns: 'Persona username (original, no nickname substitution).',
+        description: t`Your current Persona username, always the original full name regardless of nickname settings.`,
+        returns: t`Persona username (original, no nickname substitution).`,
         handler: () => getContext().name1 ?? '',
     });
 
     MacroRegistry.registerMacro('charFull', {
         category: MacroCategory.NAMES,
-        description: 'The character\'s name, always the original full name regardless of nickname settings.',
-        returns: 'Character name (original, no nickname substitution).',
+        description: t`The character's name, always the original full name regardless of nickname settings.`,
+        returns: t`Character name (original, no nickname substitution).`,
         handler: () => getContext().name2 ?? '',
     });
 
     MacroRegistry.registerMacro('userNickname', {
         category: MacroCategory.NAMES,
-        description: 'Your current Persona nickname if one is set, otherwise falls back to the original username.',
-        returns: 'Persona nickname, or original username if no nickname is set.',
+        description: t`Your current Persona nickname if one is set, otherwise falls back to the original username.`,
+        returns: t`Persona nickname, or original username if no nickname is set.`,
         handler: () => getUserNickname().name ?? '',
     });
 
     MacroRegistry.registerMacro('charNickname', {
         category: MacroCategory.NAMES,
-        description: 'The character\'s nickname if one is set, otherwise falls back to the original character name.',
-        returns: 'Character nickname, or original name if no nickname is set.',
+        description: t`The character's nickname if one is set, otherwise falls back to the original character name.`,
+        returns: t`Character nickname, or original name if no nickname is set.`,
         handler: () => getCharNickname().name ?? '',
     });
 }
