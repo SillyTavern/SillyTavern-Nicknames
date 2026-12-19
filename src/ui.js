@@ -14,6 +14,7 @@ import {
     nicknameSettings,
     saveSetting,
     handleNickname,
+    syncNicknameToV3SpecField,
     ContextLevel,
     getNicknameForPersonaAvatar,
     getNicknameForCharAvatar,
@@ -122,8 +123,8 @@ Which one should be used?`,
         applyGlobalCharNickname(charAvatarKey, specNickname);
         refreshAllUI();
     } else if (result === POPUP_RESULT.NEGATIVE) {
-        // Write global → card (via the next nickname save; already in sync)
-        // syncNicknameToV3SpecField is called automatically when the global nickname is next saved
+        // Write global → card
+        await syncNicknameToV3SpecField(charAvatarKey);
     }
     // CANCELLED = do nothing
 }

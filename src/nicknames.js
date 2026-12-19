@@ -2,7 +2,7 @@
  * Core nickname data and settings management for the Nicknames extension.
  */
 
-import { saveSettingsDebounced, saveSettings, saveChatDebounced, saveCharacterDebounced, user_avatar, eventSource, event_types } from '../../../../../script.js';
+import { saveSettingsDebounced, saveSettings, saveChatDebounced, getRequestHeaders, user_avatar, eventSource, event_types } from '../../../../../script.js';
 import { extension_settings } from '../../../../extensions.js';
 import { EXTENSION_KEY } from '../index.js';
 import { t } from '/scripts/i18n.js';
@@ -264,8 +264,9 @@ export function handleNickname(type, value = null, forContext = null, { reset = 
             return { context: ContextLevel.GLOBAL, name: value };
         }
         // Return if set
-        if (forContext || settings.mappings.global[globalTypeKey][nicknameKey]) {
-            return { context: ContextLevel.GLOBAL, name: settings.mappings.global[globalTypeKey][nicknameKey] };
+        const globalNickname = type === 'char' ? getGlobalCharNickname(nicknameKey) : settings.mappings.global.personas[nicknameKey];
+        if (forContext || globalNickname) {
+            return { context: ContextLevel.GLOBAL, name: globalNickname };
         }
     }
 
@@ -325,7 +326,7 @@ export function getNicknameForPersonaAvatar(personaKey, charKey = null) {
  * @returns {NicknameResult}
  */
 export function getNicknameForCharAvatar(charAvatarKey) {
-    const s = ensureSettings();
+    ensureSettings();
 
     // Chat-level
     const chatMappings = getContext().chatMetadata[EXTENSION_KEY];
@@ -334,8 +335,9 @@ export function getNicknameForCharAvatar(charAvatarKey) {
     }
 
     // Global-level
-    if (s.mappings.global.chars[charAvatarKey]) {
-        return { context: ContextLevel.GLOBAL, name: s.mappings.global.chars[charAvatarKey] };
+    const globalNickname = getGlobalCharNickname(charAvatarKey);
+    if (globalNickname) {
+        return { context: ContextLevel.GLOBAL, name: globalNickname };
     }
 
     return { context: ContextLevel.NONE, name: null };
@@ -348,24 +350,43 @@ export function getNicknameForCharAvatar(charAvatarKey) {
 /** @type {import('/scripts/char-data.js').v2CharData & { nickname: string }} v3CharData */
 
 /**
- * Writes the current global char nickname back to `character.data.nickname` on
- * the in-memory character object and triggers a debounced card save, so the value
- * is persisted into the exported PNG/card.
- * No-op when not in an active character edit context or compat is disabled.
+ * Writes the current global char nickname into the `data.nickname` field of the character card.
+ * Also updates the loaded character and its edit form, so the next character edit doesn't bring the old value back.
+ * No-op when compat is disabled.
  * @param {string} charAvatarKey - Character avatar key (e.g. "char.png")
  */
-export function syncNicknameToV3SpecField(charAvatarKey) {
+export async function syncNicknameToV3SpecField(charAvatarKey) {
     if (!nicknameSettings.useV3SpecCompat) return;
 
     const context = getContext();
     const character = context.characters.find(c => c.avatar === charAvatarKey);
     if (!character) return;
 
-    const nickname = settings.mappings.global.chars[charAvatarKey] ?? '';
+    const nickname = settings.mappings.global.chars[charAvatarKey] || undefined;
 
-    const v3CharData = /** @type {v3CharData} */ (character.data);
-    v3CharData.nickname = nickname || undefined;
-    saveCharacterDebounced();
+    /** @type {v3CharData} */ (character.data).nickname = nickname;
+
+    if (character.json_data) {
+        const jsonData = JSON.parse(character.json_data);
+        if (jsonData.data) jsonData.data.nickname = nickname;
+        character.json_data = JSON.stringify(jsonData);
+
+        if (getCharKey() === charAvatarKey) {
+            $('#character_json_data').val(character.json_data);
+        }
+    }
+
+    const response = await fetch('/api/characters/merge-attributes', {
+        method: 'POST',
+        headers: getRequestHeaders(),
+        // Older SillyTavern versions can't remove fields, an empty nickname counts as not set
+        body: JSON.stringify({ avatar: charAvatarKey, data: { nickname: nickname ?? context.constants?.unset ?? '' } }),
+    });
+
+    if (!response.ok) {
+        console.error('[Nicknames] Failed to save the nickname to the character card', response.statusText);
+        toastr.error(t`The nickname could not be saved to the character card.`, t`Nicknames`);
+    }
 }
 
 /**
@@ -375,8 +396,19 @@ export function syncNicknameToV3SpecField(charAvatarKey) {
  */
 export function getV3SpecNickname(charAvatarKey) {
     const character = getContext().characters.find(c => c.avatar === charAvatarKey);
-    const v3CharData = /** @type {v3CharData} */ (character.data);
-    return v3CharData.nickname?.trim() || null;
+    const v3CharData = /** @type {v3CharData} */ (character?.data);
+    return v3CharData?.nickname?.trim() || null;
+}
+
+/**
+ * Gets the global nickname of a character. Falls back to the nickname in its card if V3 compat is enabled,
+ * as that one is needed before the chat is open (e.g. for the greeting), but only gets stored afterwards.
+ * @param {string} charAvatarKey
+ * @returns {string|null}
+ */
+function getGlobalCharNickname(charAvatarKey) {
+    return settings.mappings.global.chars[charAvatarKey]
+        || (nicknameSettings.useV3SpecCompat ? getV3SpecNickname(charAvatarKey) : null);
 }
 
 /**

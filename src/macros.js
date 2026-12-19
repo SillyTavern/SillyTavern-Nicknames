@@ -78,6 +78,21 @@ function registerNicknameMacros() {
 }
 
 /**
+ * Gets the nickname of the character that {{char}} stands for.
+ * In groups, this can be another member than the active character, e.g. for the greetings of a new group chat.
+ * @param {string} name - The original name {{char}} would resolve to
+ * @returns {import('./nicknames.js').NicknameResult}
+ */
+function getCharNicknameByName(name) {
+    const { characterId } = getContext();
+    if (!selected_group || characters[characterId]?.name === name) return getCharNickname();
+
+    const members = groups.find(x => x.id === selected_group)?.members ?? [];
+    const member = characters.find(x => x.name === name && members.includes(x.avatar));
+    return member ? getNicknameForCharAvatar(member.avatar) : getCharNickname();
+}
+
+/**
  * Registers the nickname env provider with MacroEnvBuilder.
  * Substitutes user/char names with their nicknames when 'useForMacros' is enabled.
  */
@@ -90,7 +105,7 @@ function registerEnvProvider() {
             env.names.user = userResult.name;
         }
 
-        const charResult = getCharNickname();
+        const charResult = getCharNicknameByName(env.names.char);
         if (charResult.name && charResult.context !== ContextLevel.NONE) {
             env.names.char = charResult.name;
         }
