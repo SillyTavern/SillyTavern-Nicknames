@@ -103,6 +103,20 @@ async function injectSettingsUI() {
  * @param {string} globalNickname
  * @param {string} specNickname
  */
+/**
+ * Returns the translated display label for a context level.
+ * @param {string} context
+ * @returns {string}
+ */
+function getContextLabel(context) {
+    switch (context) {
+        case 'global': return t`Global`;
+        case 'char': return t`Character`;
+        case 'chat': return t`Chat`;
+        default: return context;
+    }
+}
+
 export async function resolveV3SpecConflict(charAvatarKey, globalNickname, specNickname) {
     const result = await Popup.show.confirm(
         t`Nickname Conflict`,
@@ -243,13 +257,13 @@ function updateEditorState(type, container) {
         icon.classList.toggle('active', isActive);
 
         // Dynamic tooltip showing value or "not set"
-        const label = ctx === 'global' ? 'Global' : ctx === 'char' ? 'Character' : 'Chat';
-        const valueText = values[ctx] || 'Not set';
+        const label = getContextLabel(ctx);
+        const valueText = values[ctx] || t`Not set`;
         icon.title = isActive
-            ? `${label}: "${valueText}" (active)`
+            ? t`${label}: "${valueText}" (active)`
             : hasValue
-                ? `${label}: "${valueText}"`
-                : `${label}: Not set`;
+                ? t`${label}: "${valueText}"`
+                : t`${label}: Not set`;
     });
 
     // Update context selector buttons (selected, disabled)
@@ -408,7 +422,7 @@ function registerEditorEventListeners() {
         const input = /** @type {HTMLInputElement|null} */ ($container.find('.nickname-input')[0]);
         const value = input?.value.trim();
         if (!value) {
-            toastr.warning('Please enter a nickname', 'Nicknames');
+            toastr.warning(t`Please enter a nickname`, t`Nicknames`);
             return;
         }
 
@@ -420,7 +434,7 @@ function registerEditorEventListeners() {
         refreshAllUI();
 
         if (currentNickname.name !== nickname.name) {
-            toastr.success(`Nickname saved to ${context} level`, 'Nicknames');
+            toastr.success(t`Nickname saved to ${getContextLabel(context)} level`, t`Nicknames`);
         }
     });
 
@@ -437,7 +451,7 @@ function registerEditorEventListeners() {
         refreshAllUI();
 
         if (currentNickname.context !== ContextLevel.NONE) {
-            toastr.info(`Nickname cleared from ${context} level`, 'Nicknames');
+            toastr.info(t`Nickname cleared from ${getContextLabel(context)} level`, t`Nicknames`);
         }
     });
 
@@ -543,7 +557,7 @@ function applyNicknameToCharItem(el, apply) {
         el.dataset.nicknameOriginalName = chNameEl.textContent;
     }
     chNameEl.textContent = result.name;
-    chNameEl.title = `[Character] ${el.dataset.nicknameOriginalName}`;
+    chNameEl.title = t`[Character] ${el.dataset.nicknameOriginalName}`;
 }
 
 /**
@@ -578,7 +592,7 @@ function applyNicknameToPersonaItem(el, apply) {
         el.dataset.nicknameOriginalName = chNameEl.textContent;
     }
     chNameEl.textContent = result.name;
-    chNameEl.title = `[Persona] ${el.dataset.nicknameOriginalName}`;
+    chNameEl.title = t`[Persona] ${el.dataset.nicknameOriginalName}`;
 }
 
 /**
@@ -740,8 +754,9 @@ function applyNicknameToMesElement(mesEl, apply = true) {
     }
     nameTextEl.textContent = nickname;
     const isUser = mesEl.getAttribute('is_user') === 'true';
-    const label = isUser ? 'Persona' : 'Character';
-    nameTextEl.title = `[${label}] ${mesEl.dataset.nicknameOriginalName}`;
+    nameTextEl.title = isUser
+        ? t`[Persona] ${mesEl.dataset.nicknameOriginalName}`
+        : t`[Character] ${mesEl.dataset.nicknameOriginalName}`;
 }
 
 /**
