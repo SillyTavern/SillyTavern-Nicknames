@@ -97,13 +97,6 @@ async function injectSettingsUI() {
 }
 
 /**
- * Conflict resolver for seedNicknameFromV3SpecField. Shows a popup when both the
- * extension and the character card have different nicknames set, and syncs accordingly.
- * @param {string} charAvatarKey
- * @param {string} globalNickname
- * @param {string} specNickname
- */
-/**
  * Returns the translated display label for a context level.
  * @param {string} context
  * @returns {string}
@@ -117,6 +110,13 @@ function getContextLabel(context) {
     }
 }
 
+/**
+ * Conflict resolver for seedNicknameFromV3SpecField. Shows a popup when both the
+ * extension and the character card have different nicknames set, and syncs accordingly.
+ * @param {string} charAvatarKey
+ * @param {string} globalNickname
+ * @param {string} specNickname
+ */
 export async function resolveV3SpecConflict(charAvatarKey, globalNickname, specNickname) {
     const result = await Popup.show.confirm(
         t`Nickname Conflict`,
